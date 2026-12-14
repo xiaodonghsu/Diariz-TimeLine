@@ -15,6 +15,9 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 # default package satisfies. curl is for the container HEALTHCHECK (hits GET /health). ffmpeg cuts the short
 # assessment clips served by the people clip endpoint: webm/m4a/mp3 cannot be safely byte-sliced, so a real
 # decoder is needed, and it range-seeks the object store rather than downloading whole recordings.
+RUN sed -i 's|http://archive.ubuntu.com/ubuntu/|https://mirrors.tuna.tsinghua.edu.cn/ubuntu/|g' /etc/apt/sources.list
+RUN sed -i 's|http://security.ubuntu.com/ubuntu/|https://mirrors.tuna.tsinghua.edu.cn/ubuntu/|g' /etc/apt/sources.list
+
 RUN apt-get update \
     && apt-get install -y --no-install-recommends postgresql-client curl ffmpeg \
     && rm -rf /var/lib/apt/lists/*

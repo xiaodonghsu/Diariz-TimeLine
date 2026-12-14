@@ -12,6 +12,9 @@ ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1
 # libpython3.10.so.1.0, which the slim python3 package does not ship. Without it torchcodec fails to
 # load and prints a stack of FFmpeg tracebacks on every start - harmless, since whisperx falls back to
 # decoding through ffmpeg itself, but noisy enough to bury a real error.
+RUN sed -i 's|http://archive.ubuntu.com/ubuntu/|https://mirrors.tuna.tsinghua.edu.cn/ubuntu/|g' /etc/apt/sources.list
+RUN sed -i 's|http://security.ubuntu.com/ubuntu/|https://mirrors.tuna.tsinghua.edu.cn/ubuntu/|g' /etc/apt/sources.list
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 python3-pip libpython3.10 ffmpeg git \
     && rm -rf /var/lib/apt/lists/*
@@ -29,13 +32,13 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 
 COPY requirements.txt ./
 RUN --mount=type=cache,target=/root/.cache/pip \
-    pip3 install -r requirements.txt
+    pip3 install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
 
 # whisperx 3.8.6 asks for ctranslate2>=4.5.0 rather than the <4.5.0 cap 3.3.1 had, so this is now a
 # floor being met rather than a cap being forced. Still pinned exactly: a resolver free to choose
 # 4.5.x would silently drop Blackwell (sm_120), which landed in 4.6.3 and is why this base image exists.
 RUN --mount=type=cache,target=/root/.cache/pip \
-    pip3 install --no-deps --force-reinstall ctranslate2==4.6.3
+    pip3 install --no-deps --force-reinstall ctranslate2==4.6.3 -i https://pypi.tuna.tsinghua.edu.cn/simple
 
 COPY . ./
 
