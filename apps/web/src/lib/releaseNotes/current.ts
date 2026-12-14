@@ -7,7 +7,17 @@ import type { Release } from "./types";
 /// past a natural stopping point, close it as an epoch - write the record in `epochs.ts` and move
 /// these entries to the top of `archive.ts`. releases.test.ts fails above 80 entries, which is a
 /// safety net rather than the trigger; the historical epochs average 16.
-export const RECENT: Release[] = [
+export const RECENT: (Release & { prUrl?: string })[] = [
+  {
+    version: "0.277.0",
+    date: "2026-12-14",
+    pr: 1,
+    prUrl: "https://github.com/xiaodonghsu/Diariz-TimeLine/pull/1",
+    headline: "Set the original start time when importing recordings",
+    summary:
+      "Review and edit the local start time for each file before uploading. Diariz reads UTC timestamps in either supported filename format, then tries the file's last modified time minus the audio duration. The confirmed start time places historical recordings on the correct day in the calendar and controls their date in the recordings list.",
+    added: ["Editable start times for imported recordings, including historical files"],
+  },
   {
     version: "0.276.8",
     date: "2026-11-09",

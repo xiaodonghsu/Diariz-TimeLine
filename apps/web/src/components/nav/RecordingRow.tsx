@@ -1,5 +1,6 @@
 import { NavLink } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { recordingTime } from "../../lib/calendar";
 import { showStatusBadge, statusBadgeClass, statusLabel } from "../../lib/recordingStatus";
 import { sourceLabel } from "../../lib/recordingSource";
 import { useRoomBasePath } from "../../lib/rooms";
@@ -74,6 +75,7 @@ export function RecordingRow({
   /// hidden, since nothing has actually moved yet (see RecordingsPanel's paste flow).
   cut?: boolean;
 }) {
+  const recordedAt = recordingTime(r);
   const { t, i18n } = useTranslation();
   const basePath = useRoomBasePath();
   // The row links back into the drill level it was rendered from. Empty outside the List tab (the
@@ -144,7 +146,7 @@ export function RecordingRow({
             onClick={() => onNavigate?.()}
             // Single-line row: name + right-aligned date/time. Source, the full date and the duration (which
             // the row no longer shows) move to the hover tooltip to keep the list dense.
-            title={`${r.name ?? r.title} - ${sourceLabel(r.source, t)} · ${new Date(r.createdAt).toLocaleDateString(i18n.language)} · ${formatDuration(r.durationMs)}`}
+            title={`${r.name ?? r.title} - ${sourceLabel(r.source, t)} · ${new Date(recordedAt).toLocaleDateString(i18n.language)} · ${formatDuration(r.durationMs)}`}
             className={({ isActive }) =>
               `flex min-w-0 flex-1 gap-2 rounded px-1 py-0.5 leading-tight ${showDate ? "items-start" : "items-baseline"} ${
                 isActive ? "bg-blue-50 dark:bg-blue-900/30" : "hover:bg-gray-50 dark:hover:bg-gray-800"
@@ -155,14 +157,14 @@ export function RecordingRow({
               <span className="block truncate text-sm font-medium dark:text-gray-100">{r.name ?? r.title}</span>
               {showDate && (
                 <span className="block truncate text-xs text-gray-500 dark:text-gray-400">
-                  {sourceLabel(r.source, t)} · {new Date(r.createdAt).toLocaleString(i18n.language, { dateStyle: "medium", timeStyle: "short" })}
+                  {sourceLabel(r.source, t)} · {new Date(recordedAt).toLocaleString(i18n.language, { dateStyle: "medium", timeStyle: "short" })}
                 </span>
               )}
             </span>
             {/* When, right-aligned (tabular-nums) so the column lines up down the list. The duration moved
                 into the hover title above: "when was this?" is what a list is scanned for. */}
             <span className="shrink-0 tabular-nums text-xs text-gray-500 dark:text-gray-400">
-              {formatListDateTime(r.createdAt, i18n.language, t("workspace:today"))}
+              {formatListDateTime(recordedAt, i18n.language, t("workspace:today"))}
             </span>
           </NavLink>
         )}

@@ -26,7 +26,9 @@ microphone dropdown. Diariz **ships the PipeWire drop-in that does this** - serv
 managed machine. See the **Recording audio** help article. The desktop app can also **start/stop
 recording from its tray / menu-bar menu** (in the background, with notifications), including a **Record Both**
 item. Or **upload existing audio files** to transcribe (WAV, MP3, FLAC, Ogg/Oga/Opus, WebM, M4A/M4B, AAC) - via the
-Upload button or by **dragging several onto the recordings list**, with per-file status. You can also
+Upload button or by **dragging several onto the recordings list**, with per-file status. Confirm or edit
+the local start time for each file. Diariz reads UTC timestamps in the filename first, then estimates
+the start from the last modified time minus the audio duration. You can also
 drop a **video** (MP4, MOV, MKV, WebM): its audio is extracted **in your browser**, mixed to mono and
 uploaded on its own, so the video is never sent to the server or stored against your quota. Long
 extractions show progress and can be cancelled. Dropped files land in **the folder the list is

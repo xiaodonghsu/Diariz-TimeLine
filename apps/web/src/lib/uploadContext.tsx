@@ -5,12 +5,19 @@ import { titleFromFilename } from "./audioFormats";
 import { runUploadBatch, type UploadBatchHandle, type UploadItem } from "./uploadQueue";
 import { extractAudio } from "./videoAudio";
 import { useRoom } from "./rooms";
+import UploadStartTimeDialog from "../components/UploadStartTimeDialog";
+
+interface PendingUpload {
+  files: File[];
+  roomId: string | null;
+  sectionId: string | null;
+}
 
 interface UploadContextValue {
   items: UploadItem[];
   /// True while a batch is in flight (any file queued or uploading).
   busy: boolean;
-  /// Upload a batch of files; per-file status surfaces in `items`.
+  /// Review a batch before uploading; per-file upload status surfaces in `items`.
   ///
   /// `target` is where the user *put* the files - the folder the list was showing when they dropped them.
   /// Passing it (even as `{ sectionId: null }`, meaning the room root) overrides the placement preference:
@@ -38,12 +45,13 @@ export function UploadProvider({ children }: { children: ReactNode }) {
   const { currentRoom, recordingSectionId } = useRoom();
   const [items, setItems] = useState<UploadItem[]>([]);
   const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<PendingUpload | null>(null);
   // The running batch's cancel handle, replaced each time a batch starts.
   const handleRef = useRef<UploadBatchHandle | null>(null);
 
   const uploadFiles = useCallback(
     (files: File[], target?: { sectionId: string | null }) => {
-      if (files.length === 0) return;
+      if (files.length === 0 || pending) return;
       // Snapshot the room and folder at drop time - a batch runs one file at a time and the user can browse
       // away mid-upload, so every file in it is filed where the batch started, not where the panel ends up.
       // Uploading while in a shared room shares the file into it (like recording does) and leaves the main
@@ -53,27 +61,33 @@ export function UploadProvider({ children }: { children: ReactNode }) {
       const intoSharedRoom = !!currentRoom && !currentRoom.isPersonal;
       const roomId = intoSharedRoom ? currentRoom.id : null;
       const sectionId = intoSharedRoom ? null : target ? target.sectionId : recordingSectionId;
-      setBusy(true);
-      void runUploadBatch(files, {
-        upload: async (file) => {
-          try {
-            await api.uploadFile(file, titleFromFilename(file.name), roomId, sectionId);
-          } catch (e) {
-            throw new Error(apiErrorMessage(e, "Upload failed."));
-          }
-        },
-        onUpdate: setItems,
-        onSuccess: () => qc.invalidateQueries({ queryKey: ["recordings"] }),
-        // A dropped video has its audio extracted here, in the browser, so the video itself is never
-        // uploaded or stored.
-        extract: extractAudio,
-        onHandle: (h) => {
-          handleRef.current = h;
-        },
-      }).finally(() => setBusy(false));
+      setPending({ files, roomId, sectionId });
     },
-    [qc, currentRoom, recordingSectionId],
+    [pending, currentRoom, recordingSectionId],
   );
+
+  function confirmUpload(times: (number | null)[]) {
+    if (!pending || busy) return;
+    const { files, roomId, sectionId } = pending;
+    setPending(null);
+    setBusy(true);
+    void runUploadBatch(files, {
+      upload: async (file, index) => {
+        try {
+          await api.uploadFile(file, titleFromFilename(file.name), roomId, sectionId, times[index]);
+        } catch (e) {
+          throw new Error(apiErrorMessage(e, "Upload failed."));
+        }
+      },
+      onUpdate: setItems,
+      onSuccess: () => qc.invalidateQueries({ queryKey: ["recordings"] }),
+      // Extract video audio in the browser so the video itself is never uploaded or stored.
+      extract: extractAudio,
+      onHandle: (h) => {
+        handleRef.current = h;
+      },
+    }).finally(() => setBusy(false));
+  }
 
   const clearFinished = useCallback(
     () =>
@@ -88,6 +102,14 @@ export function UploadProvider({ children }: { children: ReactNode }) {
   return (
     <UploadContext.Provider value={{ items, busy, uploadFiles, cancel, clearFinished }}>
       {children}
+      {pending && (
+        <UploadStartTimeDialog
+          files={pending.files}
+          uploading={busy}
+          onConfirm={confirmUpload}
+          onCancel={() => setPending(null)}
+        />
+      )}
     </UploadContext.Provider>
   );
 }

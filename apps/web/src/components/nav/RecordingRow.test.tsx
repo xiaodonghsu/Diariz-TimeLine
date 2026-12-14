@@ -69,6 +69,13 @@ describe("RecordingRow", () => {
     expect(screen.getByText("11 Aug 2025 14:30")).toBeTruthy();
   });
 
+  it("shows when an imported file was recorded", () => {
+    renderRow({
+      r: { ...rec, source: "Upload", startedAt: new Date(2020, 0, 2, 8, 12).toISOString() },
+    });
+    expect(screen.getByText("2 Jan 2020 08:12")).toBeTruthy();
+  });
+
   it("no longer shows the duration in the row", () => {
     renderRow();
     expect(screen.queryByText("0:09")).toBeNull();

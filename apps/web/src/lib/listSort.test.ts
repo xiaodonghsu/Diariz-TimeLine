@@ -42,6 +42,14 @@ describe("sortRecordings", () => {
     expect(ids({ key: "date", dir: "desc" })).toEqual(["b", "c", "a"]);
   });
 
+  it("sorts an imported recording by its start time when available", () => {
+    const imported: RecordingSummary = {
+      ...items[1], source: "Upload", startedAt: "2020-01-01T00:00:00Z",
+    };
+    expect(sortRecordings([items[0], imported], { key: "date", dir: "asc" }).map((r) => r.id))
+      .toEqual(["b", "a"]);
+  });
+
   it("sorts by duration", () => {
     expect(ids({ key: "duration", dir: "asc" })).toEqual(["b", "c", "a"]);
     expect(ids({ key: "duration", dir: "desc" })).toEqual(["a", "c", "b"]);

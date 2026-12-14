@@ -482,12 +482,14 @@ export const api = {
     title: string,
     roomId: string | null = null,
     sectionId: string | null = null,
+    startedAt: number | null = null,
   ): Promise<RecordingSummary> {
     const form = new FormData();
     form.append("audio", file, file.name);
     form.append("title", title);
     form.append("durationMs", "0");
     form.append("source", "Upload");
+    if (startedAt !== null) form.append("startedAt", new Date(startedAt).toISOString());
     // When uploading while viewing a shared room, also share the recording into it (the main placement stays
     // in the uploader's personal room); omitted for a plain personal upload.
     if (roomId) form.append("roomId", roomId);
