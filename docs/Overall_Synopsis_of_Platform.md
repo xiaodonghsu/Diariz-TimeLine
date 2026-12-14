@@ -387,7 +387,11 @@ three-second window the case for that work is weak.
    ref rather than in `Timing`, because `recorderTiming.pause()` folds `runningSince` into an accumulator and
    nulls it, destroying the original start on the first pause; both are also stashed with the offline pending
    recording so a recovered upload replays the real time instead of the recovery moment. The server drops an
-   implausible value (>24 h future, >366 d past, end before start) rather than failing the upload.
+   implausible capture-clock value (>24 h future or >366 d past). File imports (`source=Upload`)
+   accept historical timestamps and normalise them to UTC, while `CreatedAt` still records ingestion.
+   The web importer sends optional `startedAt` after local-time review. It first checks the filename
+   for a UTC timestamp, then tries last modified minus the duration of the audio track. An end before
+   the start or a time more than 24 hours in the future is discarded for all sources.
 2. **Store + enqueue.** The API streams the blob into the **S3 store** (`recordings` bucket, key `{userId}/{recordingId}{ext}`),
    writes a **`Recording`** row, creates a **`Transcription`** row (version 1) and **enqueues a job** on the
    Redis stream **`transcription-jobs`** (consumer group **`workers`**). Uploads are gated by magic-byte

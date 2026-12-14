@@ -121,7 +121,9 @@ function ReleaseDetail({ release }: { release: Release }) {
         <span className="text-sm text-gray-500 dark:text-gray-400">{release.date}</span>
         {release.pr != null && (
           <a
-            href={`${GITHUB_URL}/pull/${release.pr}`}
+            href={"prUrl" in release && typeof release.prUrl === "string"
+              ? release.prUrl
+              : `${GITHUB_URL}/pull/${release.pr}`}
             target="_blank"
             rel="noopener noreferrer"
             className="text-sm text-blue-600 hover:underline dark:text-blue-400"

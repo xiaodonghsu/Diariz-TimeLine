@@ -88,14 +88,14 @@ public class Recording
     /// "when did the meeting happen".</summary>
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 
-    /// <summary>Wall-clock instant the capture began, as reported by the client. Null for uploaded files (no
-    /// reliable value exists) and for rows predating the field - callers fall back to <see cref="CreatedAt"/>.
+    /// <summary>Wall-clock instant the capture began, as reported by the client or supplied at file import.
+    /// When no start was supplied, callers fall back to <see cref="CreatedAt"/>.
     /// This is what calendar matching spans from: <see cref="CreatedAt"/> is upload time, so using it put the
     /// span a full recording-length late and meetings never overlapped.</summary>
     public DateTimeOffset? StartedAt { get; set; }
 
-    /// <summary>Wall-clock instant the capture stopped, as reported by the client. Null for uploaded files and
-    /// for rows predating the field; callers fall back to <see cref="StartedAt"/> + <see cref="DurationMs"/>.
+    /// <summary>Wall-clock instant the capture stopped, as reported by the client. When no end was supplied,
+    /// callers fall back to <see cref="StartedAt"/> + <see cref="DurationMs"/>.
     /// Stored separately because <see cref="DurationMs"/> is captured-audio length - it excludes paused time,
     /// and after a merge it is the concatenated length - so it does not describe a wall-clock span.</summary>
     public DateTimeOffset? EndedAt { get; set; }

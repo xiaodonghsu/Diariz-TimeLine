@@ -75,7 +75,7 @@ describe("runUploadBatch", () => {
 
     await runUploadBatch([source], { upload, extract, onUpdate: () => {} });
 
-    expect(upload).toHaveBeenCalledWith(source);
+    expect(upload).toHaveBeenCalledWith(source, 0);
   });
 
   it("marks a cancelled extraction cancelled and keeps going", async () => {

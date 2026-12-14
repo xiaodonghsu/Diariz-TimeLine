@@ -8,6 +8,11 @@ order: 30
 Use the **Upload** button above the meetings list, or drag one or more files straight onto the
 list. Each file gets its own progress and status, so a large batch is easy to watch.
 
+Before uploading, review each file's recording start time in your local time zone. Diariz looks
+for a UTC timestamp such as `20261214001212` or `2026-12-14-00-12-12` in the filename. If there
+is no valid timestamp, it subtracts the audio duration from the file's last modified time if it
+can read the duration. Edit the start time if needed, or leave it blank to use the upload time.
+
 ## Supported formats
 
 Audio: WAV, MP3, FLAC, Ogg/Oga/Opus, WebM, M4A/M4B, and AAC.

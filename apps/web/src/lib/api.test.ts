@@ -3,6 +3,27 @@ import axios from "axios";
 import MockAdapter from "axios-mock-adapter";
 import { http, api } from "./api";
 
+describe("api client: imported recording start time", () => {
+  let mock: MockAdapter;
+
+  beforeEach(() => {
+    mock = new MockAdapter(http);
+    mock.onPost("/api/recordings").reply(201, { id: "r1" });
+  });
+
+  afterEach(() => mock.restore());
+
+  it.each([
+    [Date.parse("2026-12-14T08:12:12+08:00"), "2026-12-14T00:12:12.000Z"],
+    [null, null],
+  ])("sends the optional start as UTC in the multipart form (%s)", async (start, expected) => {
+    await api.uploadFile(new File(["audio"], "clip.wav"), "Clip", null, null, start);
+    const form: FormData = mock.history.post[0].data;
+    expect(form.get("source")).toBe("Upload");
+    expect(form.get("startedAt")).toBe(expected);
+  });
+});
+
 // ASP.NET Core's [FromQuery] array binder only recognises the repeated-key form
 // ("userIds=a&userIds=b"), not axios's default bracketed form ("userIds[]=a&userIds[]=b" - see
 // apps/web/src/lib/api.ts's "LLM usage log" section comment for the full story). A regression that

@@ -5,6 +5,7 @@
 /// while rendering the sorted one. Sorting a view must never rewrite an order the user arranged by hand.
 
 import { useState } from "react";
+import { recordingTime } from "./calendar";
 import type { RecordingSummary } from "./types";
 
 export type SortKey = "manual" | "date" | "name" | "duration";
@@ -47,7 +48,7 @@ const displayName = (r: RecordingSummary) => r.name ?? r.title;
 function compare(a: RecordingSummary, b: RecordingSummary, key: SortKey): number {
   switch (key) {
     case "date":
-      return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      return Date.parse(recordingTime(a)) - Date.parse(recordingTime(b));
     case "name":
       return displayName(a).localeCompare(displayName(b));
     case "duration":

@@ -2,6 +2,7 @@ import { useMemo, useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api, apiErrorMessage } from "../lib/api";
+import { recordingTime } from "../lib/calendar";
 import { formatDate } from "../lib/format";
 
 /// Pick one of the user's recordings to link to a calendar event (the inverse of the recording-side link).
@@ -83,7 +84,7 @@ export default function LinkRecordingModal({
                   >
                     <div className="truncate text-gray-800 dark:text-gray-200">{r.name ?? r.title}</div>
                     <div className="text-xs tabular-nums text-gray-500 dark:text-gray-400">
-                      {formatDate(r.createdAt, i18n.language)}
+                      {formatDate(recordingTime(r), i18n.language)}
                     </div>
                   </button>
                 </li>

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router-dom";
 import { api } from "../lib/api";
+import { recordingTime } from "../lib/calendar";
 import { formatDuration, formatDate } from "../lib/format";
 import { buildRecordingTree, type SectionNode } from "../lib/recordingTree";
 import { useRoom, useRoomBasePath } from "../lib/rooms";
@@ -67,7 +68,7 @@ function RecordingRow({ r, lang, basePath }: { r: RecordingSummary; lang: string
       >
         <span className="min-w-0 flex-1 truncate text-sm text-gray-800 dark:text-gray-100">{r.name ?? r.title}</span>
         <span className="shrink-0 text-xs text-gray-400 dark:text-gray-500">
-          {formatDate(r.createdAt, lang)}
+          {formatDate(recordingTime(r), lang)}
           {r.durationMs > 0 ? ` · ${formatDuration(r.durationMs)}` : ""}
         </span>
       </NavLink>

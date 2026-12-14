@@ -33,7 +33,7 @@ export interface UploadBatchHandle {
 }
 
 export interface RunUploadBatchDeps {
-  upload: (file: File) => Promise<void>;
+  upload: (file: File, index: number) => Promise<void>;
   onUpdate: (items: UploadItem[]) => void;
   /// Called after each successful upload (e.g. refresh the recordings list).
   onSuccess?: () => void;
@@ -106,7 +106,7 @@ export async function runUploadBatch(files: File[], deps: RunUploadBatchDeps): P
 
     set({ status: "uploading", progress: undefined });
     try {
-      await deps.upload(file);
+      await deps.upload(file, i);
       set({ status: "done" });
       deps.onSuccess?.();
     } catch (e) {

@@ -802,6 +802,27 @@ public class RecordingsControllerTests
     private static byte[] WavBytes() => Encoding.ASCII.GetBytes("RIFF\0\0\0\0WAVEfmt ");
 
     [Fact]
+    public async Task Upload_SourceUpload_KeepsHistoricalStartInUtc()
+    {
+        using var db = TestDb.Create();
+        var userId = Guid.NewGuid();
+        await SeedUser(db, userId);
+        var controller = Build(db, userId, new FakeJobQueue());
+        var start = new DateTimeOffset(2020, 1, 2, 8, 12, 13, TimeSpan.FromHours(8));
+
+        var result = await controller.Upload(
+            FakeAudio(WavBytes(), fileName: "memo.wav", contentType: "audio/wav"),
+            title: "Memo", durationMs: 0, source: RecordingSource.Upload, startedAt: start);
+
+        var summary = Assert.IsType<RecordingSummaryDto>(Assert.IsType<CreatedAtActionResult>(result.Result).Value);
+        Assert.Equal(start.UtcDateTime, summary.StartedAt?.DateTime);
+        var recording = await db.Recordings.SingleAsync();
+        Assert.Equal(TimeSpan.Zero, recording.StartedAt?.Offset);
+        Assert.Equal(start, recording.StartedAt);
+        Assert.True(recording.CreatedAt > start);
+    }
+
+    [Fact]
     public async Task Upload_SourceUpload_ValidWav_Succeeds()
     {
         using var db = TestDb.Create();

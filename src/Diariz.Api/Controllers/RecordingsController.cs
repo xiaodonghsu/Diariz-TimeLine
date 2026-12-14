@@ -336,18 +336,16 @@ public class RecordingsController : ControllerBase
         : new CalendarLinkDto(link.EventId, link.CalendarId, link.Summary, link.StartsAt, link.EndsAt, link.HtmlLink, link.LinkedManually, link.Color);
 
     /// <summary>A client-reported capture time, normalised to UTC, or null when it is not believable.
-    /// <para>The value comes from the browser's clock, so it can be skewed or forged. It only ever feeds the
-    /// calendar span, and a wrong span is worse than no span (it would match the wrong meeting), so anything
-    /// outside a generous window is dropped in favour of the CreatedAt fallback. The window is deliberately
-    /// wide: a modest clock skew still produces a usable match, and the caller keeps their audio either way.</para>
+    /// <para>A browser capture clock can be skewed, so times outside a generous window fall back to
+    /// CreatedAt. For an imported file, the client may deliberately supply a historical time.</para>
     /// <para>Normalising to UTC is not cosmetic - Npgsql rejects a non-zero-offset DateTimeOffset for a
     /// <c>timestamptz</c> column, and browsers send the local offset.</para></summary>
-    private static DateTimeOffset? PlausibleCaptureTime(DateTimeOffset? value)
+    private static DateTimeOffset? PlausibleCaptureTime(DateTimeOffset? value, bool allowHistorical = false)
     {
         if (value is not { } t) return null;
         var now = DateTimeOffset.UtcNow;
         if (t > now.AddHours(24)) return null;      // a clock running fast, or a forged future time
-        if (t < now.AddDays(-366)) return null;     // a clock stuck in the past, or an epoch-zero default
+        if (!allowHistorical && t < now.AddDays(-366)) return null; // a capture clock stuck in the past
         return t.ToUniversalTime();
     }
 
@@ -366,8 +364,9 @@ public class RecordingsController : ControllerBase
         "They are what meeting matching spans from - without them it falls back to the upload time, which for a " +
         "recorded take is roughly when it *stopped*, so the span lands a full recording-length late and the " +
         "meeting never overlaps. `endedAt` matters separately from `durationMs`, which is captured-audio length " +
-        "and excludes any paused time. Both are optional, and an implausible value (far future, over a year old, " +
-        "or an end before the start) is ignored rather than failing the upload.\n\n" +
+        "and excludes any paused time. Both are optional. For `source=Upload`, send the original time even if " +
+        "it is over a year old. For other sources, times over a year old are ignored. A time more than 24 hours " +
+        "in the future or an end before the start is ignored for all sources.\n\n" +
         "The recording is always filed in your personal room. Passing `roomId` for a shared room also shares it " +
         "there and needs `CreateRecording` in that room; `sectionId` files it in a folder of your personal room.")]
     // Kestrel's per-request ceiling. NOT the only one that matters: the multipart form reader has its own,
@@ -412,11 +411,11 @@ public class RecordingsController : ControllerBase
             if (!ok) return StatusCode(StatusCodes.Status415UnsupportedMediaType, reason);
         }
 
-        // The client's wall clock, sanity-checked. A skewed or hostile clock must not poison the calendar span,
-        // but it must never cost the user their audio either - so an implausible value is dropped and we fall
-        // back to CreatedAt rather than rejecting the upload.
-        var started = PlausibleCaptureTime(startedAt);
-        var ended = PlausibleCaptureTime(endedAt);
+        // A file can be imported years after it was recorded. For freshly captured audio the age
+        // check still guards against a skewed device clock.
+        var isFileImport = source == RecordingSource.Upload;
+        var started = PlausibleCaptureTime(startedAt, allowHistorical: isFileImport);
+        var ended = PlausibleCaptureTime(endedAt, allowHistorical: isFileImport);
         if (started is not null && ended is not null && ended < started) ended = null; // incoherent span
 
         var rec = new Recording

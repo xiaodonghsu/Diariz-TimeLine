@@ -39,7 +39,7 @@ export function buildMonthGrid(year: number, month: number): CalendarDay[][] {
 }
 
 /// When a recording happened, for placing it on the calendar: the wall clock capture began, falling back to
-/// the upload time for uploaded files and recordings made before the start was tracked.
+/// the upload time when no start was recorded.
 ///
 /// Using `createdAt` here files a meeting recorded 23:30-00:30 under the *following* day - and in a different
 /// cell from the very event it is linked to, which still sits on the day it started.
