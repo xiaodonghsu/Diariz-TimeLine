@@ -1,7 +1,7 @@
 import { sourceProblem } from "./mediaKinds";
 
 export function startFromFilename(name: string): number | null {
-  const timestamps = /(?<!\d)(?:\d{14}|\d{4}(?:-\d{2}){5})(?!\d)/g;
+  const timestamps = /(?:\d{14}|\d{4}(?:-\d{2}){5})(?=\.)/g;
   for (const [match] of name.matchAll(timestamps)) {
     const digits = match.replaceAll("-", "");
     const iso = `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)}T${digits.slice(8, 10)}:${digits.slice(10, 12)}:${digits.slice(12)}.000Z`;

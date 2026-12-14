@@ -73,7 +73,7 @@ describe("UploadProvider", () => {
     roomStub.recordingSectionId = null;
   });
 
-  it.each(["clip-20261214001212.webm", "clip-2026-12-14-00-12-12.webm"])(
+  it.each(["clip-20261214001212.webm", "clip-2026-12-14-00-12-12.webm", "clip220261214001212.webm"])(
     "prefills the local start from a UTC filename and waits for confirmation (%s)",
     async (filename) => {
       renderHarness(undefined, filename);
