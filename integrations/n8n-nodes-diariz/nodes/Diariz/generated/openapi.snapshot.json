@@ -5402,6 +5402,21 @@
         ],
         "type": "object"
       },
+      "UpdateRecordingTimeRequest": {
+        "properties": {
+          "startedAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "startedAt"
+        ],
+        "type": "object"
+      },
       "UpdateSegmentRequest": {
         "properties": {
           "text": {
@@ -10894,6 +10909,51 @@
           }
         },
         "summary": "Rename a recording",
+        "tags": [
+          "Recordings"
+        ]
+      }
+    },
+    "/api/recordings/{id}/recording-time": {
+      "put": {
+        "description": "Sets the wall-clock start time for an owned recording after transcription has finished. Send `startedAt` as an ISO 8601 timestamp with an offset. Any known wall-clock end moves by the same amount. Transcript segments and word timings remain relative to the audio.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRecordingTimeRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRecordingTimeRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRecordingTimeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "summary": "Correct a recording's start time",
         "tags": [
           "Recordings"
         ]

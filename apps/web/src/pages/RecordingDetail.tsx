@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, apiErrorMessage } from "../lib/api";
+import { localStartValue } from "../lib/uploadStartTime";
 import { createHub } from "../lib/signalr";
 import { dragHasFiles } from "../lib/dragTypes";
 import { isCapturing, isProcessing } from "../lib/recordingStatus";
@@ -204,6 +205,8 @@ export default function RecordingDetail() {
     retry: false,
   });
   const [linkModalOpen, setLinkModalOpen] = useState(false);
+  const [editingRecordingTime, setEditingRecordingTime] = useState(false);
+  const [savingRecordingTime, setSavingRecordingTime] = useState(false);
   const [peopleOpen, setPeopleOpen] = useState(false);
   const [editingPersonId, setEditingPersonId] = useState<string | null>(null);
 
@@ -1114,6 +1117,41 @@ export default function RecordingDetail() {
   // Only the recording's owner may add/edit/delete its notes and screenshots - a room co-viewer reads the
   // same woven-in transcript but the mutating routes are owner-only (404 for anyone else).
   const isOwner = myId != null && rec.recordedByUserId === myId;
+  const canEditRecordingTime = isOwner &&
+    (rec.status === "Transcribed" || rec.status === "Summarizing" || rec.status === "Summarized");
+  const recordedAt = rec.startedAt ?? rec.createdAt;
+
+  async function saveRecordingTime(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!id || savingRecordingTime) return;
+    const local = String(new FormData(event.currentTarget).get("startedAt") ?? "");
+    const originalLocal = localStartValue(Date.parse(recordedAt));
+    if (local === originalLocal || local === originalLocal.replace(/:00$/, "")) {
+      setEditingRecordingTime(false);
+      return;
+    }
+    const timestamp = Date.parse(local);
+    if (!Number.isFinite(timestamp) || localStartValue(timestamp).slice(0, local.length) !== local) {
+      setActionError(t("workspace:uploadStartInvalid"));
+      return;
+    }
+    setSavingRecordingTime(true);
+    setActionError(null);
+    try {
+      await api.updateRecordingTime(id, new Date(timestamp).toISOString());
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["recording", id] }),
+        qc.invalidateQueries({ queryKey: ["recordings"] }),
+        qc.invalidateQueries({ queryKey: ["search"] }),
+      ]);
+      await qc.invalidateQueries({ queryKey: ["calendar-match", id] });
+      setEditingRecordingTime(false);
+    } catch (error) {
+      setActionError(apiErrorMessage(error));
+    } finally {
+      setSavingRecordingTime(false);
+    }
+  }
 
   // Formula-result mutation gate: mirrors FormulaResultsController.CanEdit - the result's creator OR the
   // recording's owner. Unlike the section (folder) side, there is no room ManageContents check here at all;
@@ -1747,11 +1785,33 @@ export default function RecordingDetail() {
 
       <p className="-mt-1 text-xs text-gray-500 dark:text-gray-400">
         {rec.source === "System" ? t("workspace:sourceSystem") : rec.source === "Upload" ? t("workspace:sourceUpload") : t("workspace:sourceMicrophone")} ·{" "}
-        {formatDate(rec.startedAt ?? rec.createdAt, i18n.language)}
+        {formatDate(recordedAt, i18n.language)}
+        {canEditRecordingTime && !editingRecordingTime && (
+          <button type="button" onClick={() => setEditingRecordingTime(true)}
+            className="ml-2 rounded px-1 text-blue-700 underline dark:text-blue-300">
+            {t("workspace:editRecordingTime")}
+          </button>
+        )}
         {rec.durationMs > 0 ? ` · ${formatDuration(rec.durationMs)}` : ""} · {rec.status}
         {rec.sizeBytes > 0 ? ` · ${formatBytes(rec.sizeBytes)}` : ""}
         {rec.current?.processingMs ? ` · ${t("workspace:processedIn", { time: formatDuration(rec.current.processingMs) })}` : ""}
       </p>
+      {canEditRecordingTime && editingRecordingTime && (
+        <form key={id} onSubmit={saveRecordingTime} className="flex flex-wrap items-end gap-2 text-sm">
+          <label className="grid gap-1">
+            {t("workspace:uploadStartTime")}
+            <input name="startedAt" type="datetime-local" required step="1"
+              min="0001-01-01T00:00" max="9999-12-31T23:59:59"
+              defaultValue={localStartValue(Date.parse(recordedAt))}
+              disabled={savingRecordingTime}
+              className="rounded border border-gray-300 bg-transparent px-2 py-1 dark:border-gray-600 dark:[color-scheme:dark]" />
+          </label>
+          <button type="submit" disabled={savingRecordingTime}
+            className="rounded bg-blue-600 px-3 py-1 text-white disabled:opacity-50">{t("common:save")}</button>
+          <button type="button" disabled={savingRecordingTime} onClick={() => setEditingRecordingTime(false)}
+            className="rounded border px-3 py-1 dark:border-gray-600">{t("common:cancel")}</button>
+        </form>
+      )}
 
 
       {actionError && (

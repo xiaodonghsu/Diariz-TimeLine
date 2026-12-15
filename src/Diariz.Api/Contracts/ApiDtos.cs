@@ -803,6 +803,7 @@ public record AssignSegmentSpeakerRequest(string? Label);
 /// could not have known in advance.</summary>
 public record SegmentSpeakerDto(string Label, string DisplayName);
 public record RenameRecordingRequest(string? Name);
+public record UpdateRecordingTimeRequest(DateTimeOffset? StartedAt);
 /// <summary>Diarization speaker-count hints. Either bound may be null (= no bound / auto).</summary>
 public record SpeakerHints(int? Min, int? Max);
 /// <summary>Re-transcribe options. <see cref="Speakers"/> is tri-state: omit/null = keep the recording's

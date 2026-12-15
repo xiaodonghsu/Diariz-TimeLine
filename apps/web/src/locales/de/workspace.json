@@ -476,6 +476,7 @@
   "uploadFailed": "✕ Fehlgeschlagen",
   "uploadStartTitle": "Aufnahmezeiten prüfen",
   "uploadStartHelp": "Die Zeiten werden in deiner lokalen Zeitzone angezeigt. Bearbeite die Startzeit oder lass sie leer, um die Uploadzeit zu verwenden.",
+  "editRecordingTime": "Aufnahmedatum und Uhrzeit bearbeiten",
   "uploadStartTime": "Aufnahmebeginn",
   "uploadStartInvalid": "Gib ein gültiges lokales Datum und eine gültige Uhrzeit ein.",
   "uploadStartReading": "Audiodauer wird ermittelt…",

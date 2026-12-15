@@ -43,7 +43,7 @@ public sealed class McpResourceService : IMcpResourceService
                 r.Id,
                 r.Name,
                 r.Title,
-                r.CreatedAt,
+                RecordedAt = r.StartedAt ?? r.CreatedAt,
                 // Provisional versions are not part of the record an assistant may read.
                 Versions = r.Transcriptions.Where(t => !t.IsProvisional).Select(t => new
                 {
@@ -60,7 +60,7 @@ public sealed class McpResourceService : IMcpResourceService
             var current = r.Versions.OrderByDescending(v => v.Version).FirstOrDefault();
             if (current is null) continue;
             var name = r.Name ?? r.Title;
-            var date = r.CreatedAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+            var date = r.RecordedAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
             if (current.SegmentCount > 0)
                 list.Add(new McpResourceInfo(
                     McpResources.TranscriptUri(r.Id), $"{name} — transcript",
@@ -111,6 +111,6 @@ public sealed class McpResourceService : IMcpResourceService
         if (segs.Count == 0) return null;
         var names = rec.Speakers.ToDictionary(s => s.Label, s => s.DisplayName);
         return new McpResourceContent(
-            uri, McpResources.MarkdownMime, McpResources.TranscriptText(name, rec.CreatedAt, segs, names));
+            uri, McpResources.MarkdownMime, McpResources.TranscriptText(name, rec.StartedAt ?? rec.CreatedAt, segs, names));
     }
 }

@@ -1988,6 +1988,38 @@ public class RecordingsController : ControllerBase
         return NoContent();
     }
 
+    [HttpPut("{id:guid}/recording-time")]
+    [EndpointSummary("Correct a recording's start time")]
+    [EndpointDescription(
+        "Sets the wall-clock start time for an owned recording after transcription has finished. " +
+        "Send `startedAt` as an ISO 8601 timestamp with an offset. Any known wall-clock end moves by " +
+        "the same amount. Transcript segments and word timings remain relative to the audio.")]
+    public async Task<IActionResult> UpdateRecordingTime(Guid id, UpdateRecordingTimeRequest req)
+    {
+        var rec = await _db.Recordings.FirstOrDefaultAsync(r => r.Id == id && r.UserId == UserId);
+        if (rec is null) return NotFound();
+        if (rec.Status is not (RecordingStatus.Transcribed or RecordingStatus.Summarizing or RecordingStatus.Summarized))
+            return Conflict("The recording time can be edited after transcription finishes.");
+        if (PlausibleCaptureTime(req.StartedAt, allowHistorical: true) is not { } started)
+            return BadRequest("Enter a recording start time no more than 24 hours in the future.");
+
+        var oldStart = rec.StartedAt ?? rec.CreatedAt;
+        if (rec.EndedAt is { } oldEnd && oldEnd >= oldStart)
+        {
+            var span = oldEnd - oldStart;
+            if (span > DateTimeOffset.MaxValue - started)
+                return BadRequest("The recording end falls outside the supported date range.");
+            rec.EndedAt = started + span;
+        }
+        else
+        {
+            rec.EndedAt = null;
+        }
+        rec.StartedAt = started;
+        await _db.SaveChangesAsync();
+        return NoContent();
+    }
+
     [HttpPut("{id:guid}/section")]
     [EndpointSummary("File a recording in a folder")]
     [EndpointDescription(

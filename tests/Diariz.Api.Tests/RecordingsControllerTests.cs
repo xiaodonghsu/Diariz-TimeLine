@@ -2231,6 +2231,61 @@ public class RecordingsControllerTests
         Assert.IsType<NotFoundResult>(result);
     }
 
+    [Fact]
+    public async Task UpdateRecordingTime_MovesWallClockWithoutChangingDecodedAudio()
+    {
+        using var db = TestDb.Create();
+        var userId = Guid.NewGuid();
+        var rec = await SeedRecording(db, userId, versions: 1);
+        rec.Status = RecordingStatus.Transcribed;
+        rec.StartedAt = DateTimeOffset.Parse("2026-12-12T08:00:00Z");
+        rec.EndedAt = rec.StartedAt.Value.AddMinutes(10);
+        var created = rec.CreatedAt;
+        var duration = rec.DurationMs;
+        var transcription = await db.Transcriptions.SingleAsync(t => t.RecordingId == rec.Id);
+        var decodedAt = transcription.CreatedAt;
+        db.Segments.Add(new Segment { Id = Guid.NewGuid(), TranscriptionId = transcription.Id,
+            StartMs = 1200, EndMs = 3400, Original = "Test segment", Revised = "Edited segment" });
+        await db.SaveChangesAsync();
+        var segments = await db.Segments.Where(s => s.TranscriptionId == transcription.Id)
+            .Select(s => new { s.Id, s.StartMs, s.EndMs, s.Original, s.Revised }).ToListAsync();
+        db.ChangeTracker.Clear();
+        var queue = new FakeJobQueue();
+        var controller = Build(db, userId, queue);
+        var correction = DateTimeOffset.Parse("2020-01-02T09:00:00+08:00");
+
+        Assert.IsType<NoContentResult>(await controller.UpdateRecordingTime(rec.Id, new(correction)));
+
+        var updated = (await db.Recordings.FindAsync(rec.Id))!;
+        Assert.Equal(correction.ToUniversalTime(), updated.StartedAt);
+        Assert.Equal(TimeSpan.Zero, updated.StartedAt!.Value.Offset);
+        Assert.Equal(correction.AddMinutes(10), updated.EndedAt);
+        Assert.Equal(created, updated.CreatedAt);
+        Assert.Equal(duration, updated.DurationMs);
+        Assert.Equal(decodedAt, (await db.Transcriptions.SingleAsync()).CreatedAt);
+        Assert.Equal(segments, await db.Segments.Where(s => s.TranscriptionId == transcription.Id)
+            .Select(s => new { s.Id, s.StartMs, s.EndMs, s.Original, s.Revised }).ToListAsync());
+        Assert.Empty(queue.Enqueued);
+        var resources = new McpResourceService(db);
+        Assert.Contains("2020-01-02 01:00", Assert.Single(await resources.ListAsync(userId, default)).Description);
+    }
+
+    [Fact]
+    public async Task UpdateRecordingTime_RejectsAnUnfinishedOrUnownedRecording()
+    {
+        using var db = TestDb.Create();
+        var userId = Guid.NewGuid();
+        var rec = await SeedRecording(db, userId, versions: 1);
+        rec.Status = RecordingStatus.Transcribing;
+        await db.SaveChangesAsync();
+        var request = new UpdateRecordingTimeRequest(DateTimeOffset.UtcNow);
+        Assert.IsType<NotFoundResult>(
+            await Build(db, Guid.NewGuid(), new FakeJobQueue()).UpdateRecordingTime(rec.Id, request));
+        Assert.IsType<ConflictObjectResult>(
+            await Build(db, userId, new FakeJobQueue()).UpdateRecordingTime(rec.Id, request));
+        Assert.Null(rec.StartedAt);
+    }
+
     // ---- Delete recording ----
 
     [Fact]

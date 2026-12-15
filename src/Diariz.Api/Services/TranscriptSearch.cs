@@ -69,6 +69,8 @@ public sealed class TranscriptSearch : ITranscriptSearch
     /// budget). Counting/aggregation tools (count_mentions, speaker_talk_time) are exact and ignore this.</summary>
     public const int MaxLimit = 50;
 
+    private const string RecordingTimeSql = "COALESCE(r.\"StartedAt\", r.\"CreatedAt\")";
+
     /// <summary>word_similarity threshold (0..1): the minimum trigram word-similarity for a match. Lower is
     /// fuzzier. 0.3 is lenient enough to survive typos/partial phrases without flooding with noise.</summary>
     private const double Threshold = 0.3;
@@ -147,7 +149,7 @@ public sealed class TranscriptSearch : ITranscriptSearch
     {
         var sql = new StringBuilder();
         sql.Append(
-            "SELECT r.\"Id\", COALESCE(r.\"Name\", r.\"Title\"), r.\"CreatedAt\", s.\"StartMs\", " +
+            $"SELECT r.\"Id\", COALESCE(r.\"Name\", r.\"Title\"), {RecordingTimeSql}, s.\"StartMs\", " +
             "COALESCE(sp.\"DisplayName\", s.\"SpeakerLabel\"), COALESCE(s.\"Revised\", s.\"Original\"), " +
             "word_similarity(@phrase, COALESCE(s.\"Revised\", s.\"Original\")) AS sim " +
             "FROM \"Segments\" s " +
@@ -158,7 +160,7 @@ public sealed class TranscriptSearch : ITranscriptSearch
             " AND COALESCE(s.\"Revised\", s.\"Original\") %> @phrase");
         if (scope is not null) sql.Append(" AND r.\"Id\" = ANY(@scope)");
         if (hasSpeaker) sql.Append(" AND sp.\"DisplayName\" %> @speaker");
-        sql.Append(" ORDER BY sim DESC, r.\"CreatedAt\" DESC LIMIT @limit");
+        sql.Append($" ORDER BY sim DESC, {RecordingTimeSql} DESC LIMIT @limit");
 
         return await RunAsync(ct, async cmd =>
         {
@@ -210,7 +212,7 @@ public sealed class TranscriptSearch : ITranscriptSearch
         if (hasScope) where.Append(" AND c.\"RecordingId\" = ANY(@scope)");
 
         var sql = new StringBuilder(
-            "SELECT c.\"RecordingId\", COALESCE(r.\"Name\", r.\"Title\"), r.\"CreatedAt\", c.\"StartMs\", " +
+            $"SELECT c.\"RecordingId\", COALESCE(r.\"Name\", r.\"Title\"), {RecordingTimeSql}, c.\"StartMs\", " +
             "c.\"SpeakerLabels\", c.\"Text\", 1 - (c.\"Embedding\" <=> @qvec::vector) AS sim FROM ");
         sql.Append(exact
             ? "(SELECT c.\"RecordingId\", c.\"StartMs\", c.\"SpeakerLabels\", c.\"Text\", c.\"Embedding\" " +
@@ -330,7 +332,7 @@ public sealed class TranscriptSearch : ITranscriptSearch
         var roomIds = (await _rooms.RoomIdsForUserAsync(userId, ct)).ToArray();
 
         var sql = new StringBuilder();
-        sql.Append("SELECT r.\"Id\", COALESCE(r.\"Name\", r.\"Title\"), r.\"CreatedAt\", r.\"Source\", r.\"DurationMs\"");
+        sql.Append($"SELECT r.\"Id\", COALESCE(r.\"Name\", r.\"Title\"), {RecordingTimeSql}, r.\"Source\", r.\"DurationMs\"");
         if (hasContains)
             sql.Append(", best.snippet, best.sim");
         sql.Append(" FROM \"Recordings\" r");
@@ -343,16 +345,16 @@ public sealed class TranscriptSearch : ITranscriptSearch
                 " AND COALESCE(s.\"Revised\", s.\"Original\") %> @contains " +
                 "ORDER BY sim DESC LIMIT 1) best ON TRUE");
         sql.Append(" WHERE " + RecordingInCallersRooms);
-        if (from is not null) sql.Append(" AND r.\"CreatedAt\" >= @from");
-        if (to is not null) sql.Append(" AND r.\"CreatedAt\" <= @to");
+        if (from is not null) sql.Append($" AND {RecordingTimeSql} >= @from");
+        if (to is not null) sql.Append($" AND {RecordingTimeSql} <= @to");
         if (hasName) sql.Append(" AND COALESCE(r.\"Name\", r.\"Title\") ILIKE @nameLike");
         if (hasSpeaker)
             sql.Append(
                 " AND EXISTS (SELECT 1 FROM \"Speakers\" sp WHERE sp.\"RecordingId\" = r.\"Id\" " +
                 "AND sp.\"DisplayName\" %> @speaker)");
         sql.Append(hasContains
-            ? " ORDER BY best.sim DESC, r.\"CreatedAt\" DESC"
-            : " ORDER BY r.\"CreatedAt\" DESC");
+            ? $" ORDER BY best.sim DESC, {RecordingTimeSql} DESC"
+            : $" ORDER BY {RecordingTimeSql} DESC");
         sql.Append(" LIMIT @limit");
 
         var rows = await RunAsync(ct, async cmd =>
@@ -366,7 +368,7 @@ public sealed class TranscriptSearch : ITranscriptSearch
             if (hasSpeaker) Add(cmd, "speaker", speaker!.Trim());
             if (hasContains) Add(cmd, "contains", contains!.Trim());
 
-            var list = new List<(Guid Id, string Name, DateTimeOffset CreatedAt, int Source, long Dur, string? Snippet)>();
+            var list = new List<(Guid Id, string Name, DateTimeOffset RecordedAt, int Source, long Dur, string? Snippet)>();
             await using var reader = await cmd.ExecuteReaderAsync(ct);
             while (await reader.ReadAsync(ct))
                 list.Add((
@@ -389,7 +391,7 @@ public sealed class TranscriptSearch : ITranscriptSearch
             .ToDictionary(g => g.Key, g => g.Select(x => x.DisplayName).Distinct().ToList());
 
         return rows.Select(r => new RecordingHit(
-            r.Id, r.Name, r.CreatedAt,
+            r.Id, r.Name, r.RecordedAt,
             ((RecordingSource)r.Source).ToString(), r.Dur,
             byRecording.TryGetValue(r.Id, out var sp) ? sp : [],
             r.Snippet)).ToList();
