@@ -58,6 +58,7 @@ vi.mock("../lib/api", () => ({
     ]),
     renameSpeaker: vi.fn(),
     renameRecording: vi.fn(),
+    updateRecordingTime: vi.fn(),
     deleteRecording: vi.fn(),
     summarize: vi.fn(),
     generateMeetingMinutes: vi.fn(),
@@ -191,6 +192,15 @@ const backToHub = () => fireEvent.click(screen.getByRole("button", { name: /^Ove
 const openKebab = () => fireEvent.click(screen.getByRole("button", { name: "More actions" }));
 
 describe("RecordingDetail", () => {
+  it("lets the owner correct the local start time of a transcribed recording", async () => {
+    renderPage(base);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit recording date and time" }));
+    const local = "2020-01-02T08:12:13";
+    fireEvent.change(screen.getByLabelText("Recording start time"), { target: { value: local } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(api.updateRecordingTime).toHaveBeenCalledWith(base.id, new Date(local).toISOString()));
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     authState.id = "u-owner"; // default: viewing as the recording's owner

@@ -1277,6 +1277,10 @@ export const api = {
     await http.put(`/api/recordings/${id}/name`, { name });
   },
 
+  async updateRecordingTime(id: string, startedAt: string): Promise<void> {
+    await http.put(`/api/recordings/${id}/recording-time`, { startedAt });
+  },
+
   async deleteRecording(id: string): Promise<void> {
     await http.delete(`/api/recordings/${id}`);
   },

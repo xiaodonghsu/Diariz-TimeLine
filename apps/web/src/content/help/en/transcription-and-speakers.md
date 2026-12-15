@@ -9,6 +9,10 @@ Transcription runs on the server and takes a few minutes depending on the length
 busy the worker is. The meeting's status shows the progress, and the page updates on its own when the
 transcript is ready.
 
+After transcription finishes, choose **Edit recording date and time** in the recording details to
+correct when it started. Enter the date and time in your local time zone. The corrected date appears
+in the calendar and search, and transcript playback stays aligned with the audio.
+
 ## The spoken language
 
 Diariz works out what language a recording is in by listening to the start of it. That is usually right,

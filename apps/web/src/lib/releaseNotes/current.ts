@@ -9,6 +9,15 @@ import type { Release } from "./types";
 /// safety net rather than the trigger; the historical epochs average 16.
 export const RECENT: (Release & { prUrl?: string })[] = [
   {
+    version: "0.278.0",
+    date: "2026-12-15",
+    pr: 2,
+    prUrl: "https://github.com/xiaodonghsu/Diariz-TimeLine/pull/2",
+    headline: "Correct the date of a transcribed recording",
+    summary: "Recording owners can change the local recording start time from its details. The corrected date appears in recording views and transcript search. Existing speaker and word timings still line up with audio playback.",
+    added: ["Editable recording dates and times after transcription"],
+  },
+  {
     version: "0.277.0",
     date: "2026-12-14",
     pr: 1,

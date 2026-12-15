@@ -1498,6 +1498,19 @@ const GENERATED: GeneratedResource[] = [
         "returnsArray": false
       },
       {
+        "value": "correctARecordingSStartTime",
+        "displayName": "Correct a recording's start time",
+        "description": "Sets the wall-clock start time for an owned recording after transcription has finished. Send startedAt as an ISO 8601 timestamp with an offset. Any known wall-clock end moves by the same amount. Transcript segments and word timings remain relative to the audio.",
+        "method": "PUT",
+        "path": "/api/recordings/{id}/recording-time",
+        "pathParams": [
+          "id"
+        ],
+        "queryParams": [],
+        "hasBody": true,
+        "returnsArray": false
+      },
+      {
         "value": "deleteARecording",
         "displayName": "Delete a recording",
         "description": "Permanently deletes the recording and everything belonging to it: every transcription version and its segments, summaries and minutes, speakers, action items, notes, attachments, and screenshots, along with the stored audio, attachment files, and screenshot images. It also disappears from every room it was shared into.",

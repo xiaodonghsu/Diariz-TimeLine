@@ -476,6 +476,7 @@
   "uploadFailed": "✕ Failed",
   "uploadStartTitle": "Review recording start times",
   "uploadStartHelp": "Times are shown in your local time zone. Edit any start time, or leave it blank to use the upload time.",
+  "editRecordingTime": "Edit recording date and time",
   "uploadStartTime": "Recording start time",
   "uploadStartInvalid": "Enter a valid local date and time.",
   "uploadStartReading": "Reading audio duration…",

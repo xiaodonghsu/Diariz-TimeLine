@@ -84,6 +84,28 @@ public class TranscriptSearchIntegrationTests(ContainersFixture fx)
     }
 
     [Fact]
+    public async Task SearchAndList_UseCorrectedRecordingDate_AndKeepAudioOffsets()
+    {
+        var user = Guid.NewGuid();
+        var id = await SeedRecording(user, "Planning", June10,
+            ("SPEAKER_00", "Ada", "Opening notes."),
+            ("SPEAKER_00", "Ada", "Review the budget."));
+        await using var db = fx.CreateDbContext();
+        var rec = (await db.Recordings.FindAsync(id))!;
+        rec.StartedAt = June1;
+        await db.SaveChangesAsync();
+        var search = MakeSearch(db);
+
+        var hit = Assert.Single(await search.SearchAsync(user, "budget", null, null, 20));
+        Assert.Equal(June1, hit.RecordingCreatedAt);
+        Assert.Equal(1000, hit.StartMs);
+        var listed = Assert.Single(await search.ListRecordingsAsync(user, June1, June1.AddDays(1), null, null, null, 20));
+        Assert.Equal(id, listed.RecordingId);
+        Assert.Equal(June1, listed.RecordingCreatedAt);
+        Assert.Empty(await search.ListRecordingsAsync(user, June10, June10.AddDays(1), null, null, null, 20));
+    }
+
+    [Fact]
     public async Task SearchAsync_SpeakerFilter_RestrictsToThatPerson()
     {
         var user = Guid.NewGuid();

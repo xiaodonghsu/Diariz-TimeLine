@@ -476,6 +476,7 @@
   "uploadFailed": "✕ Error",
   "uploadStartTitle": "Revisar las horas de inicio",
   "uploadStartHelp": "Las horas se muestran en tu zona horaria local. Edita la hora de inicio o déjala en blanco para usar la hora de subida.",
+  "editRecordingTime": "Editar fecha y hora de la grabación",
   "uploadStartTime": "Inicio de la grabación",
   "uploadStartInvalid": "Introduce una fecha y hora locales válidas.",
   "uploadStartReading": "Leyendo la duración del audio…",

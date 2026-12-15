@@ -34,6 +34,9 @@ uploaded on its own, so the video is never sent to the server or stored against 
 extractions show progress and can be cancelled. Dropped files land in **the folder the list is
 showing** - where you dropped them beats the placement preference, which decides for the Upload
 button (and for a new recording) instead.
+- **Correct a transcribed recording's start time.** The recording owner can edit its date and time
+  from the recording details. Any known end time moves by the same amount. The recording's calendar
+  placement and transcript search use the corrected date, and playback keeps its original audio offsets.
 - **Record a meeting straight from your calendar.** Opening a calendar event gives you **Join meeting**, which
 opens the meeting link and starts recording in one click. Diariz recognises the major conferencing services by
 name - Teams (both the long meetup-join links and the short teams.microsoft.com/meet ones, on work, personal and

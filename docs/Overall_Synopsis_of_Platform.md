@@ -392,6 +392,11 @@ three-second window the case for that work is weak.
    The web importer sends optional `startedAt` after local-time review. It first checks the filename
    for a UTC timestamp, then tries last modified minus the duration of the audio track. An end before
    the start or a time more than 24 hours in the future is discarded for all sources.
+
+   Once transcription completes, the recording owner can correct its wall-clock start via
+   `PUT /api/recordings/{id}/recording-time`. The same write shifts any known end time. Calendar
+   placement, transcript search and MCP resource headings read the corrected recording time.
+   ASR processing timestamps describe the actual jobs, and segment and word timings are audio offsets.
 2. **Store + enqueue.** The API streams the blob into the **S3 store** (`recordings` bucket, key `{userId}/{recordingId}{ext}`),
    writes a **`Recording`** row, creates a **`Transcription`** row (version 1) and **enqueues a job** on the
    Redis stream **`transcription-jobs`** (consumer group **`workers`**). Uploads are gated by magic-byte

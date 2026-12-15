@@ -476,6 +476,7 @@
   "uploadFailed": "✕ Échec",
   "uploadStartTitle": "Vérifier les heures de début",
   "uploadStartHelp": "Les heures sont affichées dans votre fuseau horaire local. Modifiez l’heure de début ou laissez le champ vide pour utiliser l’heure de l’import.",
+  "editRecordingTime": "Modifier la date et l’heure de l’enregistrement",
   "uploadStartTime": "Début de l’enregistrement",
   "uploadStartInvalid": "Saisissez une date et une heure locales valides.",
   "uploadStartReading": "Lecture de la durée de l’audio…",
